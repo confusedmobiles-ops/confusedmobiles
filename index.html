@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Confused Mobiles — Confused about mobile? Visit Confused Mobiles</title>
+  <link rel="icon" type="image/jpeg" href="logo.jpeg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+  <!-- Firebase SDK CDN -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+    import { getFirestore, collection, getDocs, doc, setDoc, deleteDoc, updateDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAee64hR03giyD-JPD8GMUZRiWcaUpLXUs",
+      authDomain: "confuedmobiles.firebaseapp.com",
+      projectId: "confuedmobiles",
+      storageBucket: "confusedmobiles.appspot.com",
+      messagingSenderId: "179120715192",
+      appId: "1:179120715192:web:e103a13327c5de34530b4d",
+      measurementId: "G-GZ96ZEHM1"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    window.db = db;
+  </script>
+
+<body>
+  <!-- Animated Background Orbs -->
+  <div class="bg-orb orb-1"></div>
+  <div class="bg-orb orb-2"></div>
+  <div class="bg-orb orb-3"></div>
+
+  <!-- Top Navigation -->
+  <header class="navbar">
+    <div class="nav-container">
+      <a href="#home" class="brand" id="brandHomeBtn">
+        <div class="brand-logo">
+          <img src="logo.jpeg" alt="Confused Mobiles Logo" />
+        </div>
+        <div class="brand-text">
+          <span class="brand-name">Confused <span>Mobiles</span></span>
+          <span class="brand-tag">Confused about mobile? Visit Confused Mobiles</span>
+        </div>
+      </a>
+
+      <div class="nav-actions">
+        <a href="tel:03447285163" class="nav-contact-pill" title="Call 03447285163">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"></path>
+          </svg>
+          <span>03447285163</span>
+        </a>
+
+        <button id="toggleAdminBtn" class="btn-admin-toggle" type="button" aria-label="Login">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+            <circle cx="12" cy="7" r="4"></circle>
+          </svg>
+          <span id="adminToggleLabel">Login</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-wrapper">
+    <!-- Hero Section (Hidden in Admin View) -->
+    <section class="hero" id="heroSection">
+      <div class="hero-content">
+        <div class="hero-badge">
+          <span class="pulse-dot"></span>
+          Buy • Sell • Exchange
+        </div>
+        <h1 class="hero-typewriter">
+          <span id="heroTypedText">Confused about mobile? Visit Confused Mobiles</span><span class="type-cursor">|</span>
+        </h1>
+        <p>
+          Below-market prices on 100% inspected, 2–3 days tested smartphones. Clean pieces, honest condition reports, and instant WhatsApp ordering.
+        </p>
+        <div class="hero-cta-group">
+          <a href="#catalog" class="btn-primary">
+            Browse Mobiles
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+              <polyline points="12 5 19 12 12 19"></polyline>
+            </svg>
+          </a>
+          <a href="https://wa.me/923447285163" target="_blank" rel="noopener noreferrer" class="btn-whatsapp">
+            Chat on WhatsApp
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Admin Panel (Direct open via Login button; hides public ads grid) -->
+    <section id="adminPanel" class="admin-panel hidden" aria-hidden="true">
+      <div class="admin-header">
+        <div>
+          <span class="admin-eyebrow">Admin Control Center</span>
+          <h2>Manage Confused Mobiles</h2>
+        </div>
+        <div class="admin-header-actions">
+          <button type="button" id="shuffleAdminBtn" class="btn-ghost-sm">Shuffle Home Order</button>
+          <button type="button" id="clearSoldBtn" class="btn-ghost-sm">Clear Sold Out</button>
+          <button type="button" id="resetDemoBtn" class="btn-ghost-sm">Reset Sample Phones</button>
+          <button type="button" id="closeAdminBtn" class="btn-close-admin">Back to Store</button>
+        </div>
+      </div>
+
+      <div class="admin-grid">
+        <!-- New / Edit Posting Form -->
+        <form id="addMobileForm" class="admin-card form-card">
+          <div class="form-card-header">
+            <h3 id="formHeading">+ Post New Mobile</h3>
+            <button type="button" id="cancelEditBtn" class="btn-cancel-edit hidden">Cancel Edit</button>
+          </div>
+          <input type="hidden" id="editMobileId" value="" />
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="mobileTitle">Mobile Name &amp; Storage *</label>
+              <input type="text" id="mobileTitle" placeholder="e.g. iPhone 15 Pro Max 256GB" required />
+            </div>
+            <div class="form-group">
+              <label for="mobileCategory">Category *</label>
+              <select id="mobileCategory" required>
+                <option value="iPhone">iPhone</option>
+                <option value="Samsung">Samsung</option>
+                <option value="Xiaomi">Xiaomi</option>
+                <option value="OnePlus">OnePlus</option>
+                <option value="Google Pixel">Google Pixel</option>
+                <option value="Vivo">Vivo</option>
+                <option value="Oppo">Oppo</option>
+                <option value="Accessories">Accessories</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="mobileCondition">Condition / PTA Status *</label>
+              <input type="text" id="mobileCondition" placeholder="e.g. PTA Approved • 10/10" required />
+            </div>
+            <div class="form-group">
+              <label for="mobileAvailability">Status</label>
+              <select id="mobileAvailability">
+                <option value="available">Available</option>
+                <option value="sold">Sold Out</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- 2 Price Options -->
+          <div class="price-box">
+            <div class="price-box-header">
+              <span>Pricing (2 Price Options)</span>
+              <small>Enter Actual Price only, or add Discounted Price too for automatic % OFF</small>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="actualPrice">Actual Price (PKR) *</label>
+                <input type="number" id="actualPrice" min="1" placeholder="e.g. 250000" required />
+              </div>
+              <div class="form-group">
+                <label for="salePrice">Discounted Price (PKR) <span class="optional-tag">Optional</span></label>
+                <input type="number" id="salePrice" min="1" placeholder="e.g. 215000" />
+              </div>
+            </div>
+            <div id="livePricePreview" class="live-price-preview hidden">
+              <span class="preview-label">Live Price Preview:</span>
+              <div id="livePricePreviewContent" class="preview-values"></div>
+            </div>
+          </div>
+
+          <!-- Multi-Image Upload Box -->
+          <div class="multi-image-box">
+            <div class="multi-image-header">
+              <span>Photos (Add as many pics as you want)</span>
+              <span id="photoCountBadge" class="photo-count-badge">0 pics added</span>
+            </div>
+
+            <div class="image-upload-controls">
+              <label for="mobileImageFile" class="btn-add-pic">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                  <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                  <polyline points="21 15 16 10 5 21"></polyline>
+                </svg>
+                <span id="addPicLabel">Upload Pic</span>
+              </label>
+              <input type="file" id="mobileImageFile" accept="image/*" multiple class="hidden-file-input" />
+
+              <div class="url-add-group">
+                <input type="url" id="mobileImageUrl" placeholder="Or paste image URL..." />
+                <button type="button" id="addImageUrlBtn" class="btn-add-url">+ Next Pic</button>
+              </div>
+            </div>
+
+            <div id="formImageList" class="form-image-list hidden"></div>
+          </div>
+
+          <div class="form-group">
+            <label for="mobileSpecs">Specs / Description</label>
+            <textarea id="mobileSpecs" rows="2" placeholder="e.g. Battery Health 98%, Box &amp; Original Cable included, 1 week check warranty."></textarea>
+          </div>
+
+          <button type="submit" id="submitMobileBtn" class="btn-submit-mobile">
+            Publish Mobile Ad
+          </button>
+        </form>
+
+        <!-- Admin Quick Inventory List -->
+        <div class="admin-card inventory-card">
+          <div class="inventory-header">
+            <h3>Uploaded Ads (<span id="adminInventoryCount">0</span>)</h3>
+            <span class="inventory-hint">Edit, mark Sold/Available, or Delete</span>
+          </div>
+          <div id="adminInventoryList" class="admin-inventory-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Public Catalog Section (Hidden in Admin View) -->
+    <section class="catalog-section" id="catalog">
+      <!-- Category Bar: All on left, Search Icon + Filter Dropdown on right -->
+      <div class="category-filter-bar">
+        <button type="button" id="allCategoryBtn" class="category-pill active">All (0)</button>
+
+        <div class="filter-right-group">
+          <div class="custom-dropdown" id="categoryDropdown">
+            <button type="button" id="dropdownToggleBtn" class="dropdown-toggle-btn" aria-haspopup="listbox" aria-expanded="false">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+              </svg>
+              <span id="dropdownCurrentLabel">Filter: All</span>
+              <svg class="dropdown-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <polyline points="6 9 12 15 18 9"></polyline>
+              </svg>
+            </button>
+            <div id="dropdownMenu" class="dropdown-menu hidden" role="listbox"></div>
+          </div>
+
+          <div class="inline-search" id="inlineSearchWrap">
+            <button type="button" id="searchToggleBtn" class="search-icon-btn" aria-label="Search mobiles" title="Search">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+            </button>
+            <input type="text" id="searchInput" class="inline-search-input" placeholder="Search model..." />
+          </div>
+        </div>
+      </div>
+
+      <!-- Mobile Grid -->
+      <div id="mobileGrid" class="mobile-grid"></div>
+
+      <!-- Empty State -->
+      <div id="emptyState" class="empty-state hidden">
+        <div class="empty-icon">📱</div>
+        <h3>No Mobiles Found</h3>
+        <p>Try selecting another category or clear your search filter.</p>
+      </div>
+    </section>
+
+    <!-- Professional Store Info, About Us, Location & Policies -->
+    <section class="info-section" id="storeInfoSection">
+      <div class="info-header">
+        <span class="info-eyebrow">Trust &amp; Transparency</span>
+        <h2>About Confused Mobiles &amp; Store Policies</h2>
+        <p class="info-quote">"Confused about mobile? Visit Confused Mobiles"</p>
+      </div>
+
+      <!-- Quality Highlights -->
+      <div class="trust-highlights">
+        <div class="trust-card">
+          <div class="trust-icon">🔍</div>
+          <h3>100% Market Inspected</h3>
+          <p>Every phone is carefully checked before we buy it, and only clean, genuine pieces make it into our stock.</p>
+        </div>
+        <div class="trust-card">
+          <div class="trust-icon">⏱️</div>
+          <h3>2–3 Days Real Testing</h3>
+          <p>Before posting any ad, we test each device for 2 to 3 days—battery, network, sensors, and performance.</p>
+        </div>
+        <div class="trust-card">
+          <div class="trust-icon">💰</div>
+          <h3>Below-Market Pricing</h3>
+          <p>We keep our margins fair so you get verified smartphones at prices lower than the general market.</p>
+        </div>
+      </div>
+
+      <!-- Interactive Policy & Info Tabs (Closed by default; opens on click) -->
+      <div class="policy-tabs" role="tablist" aria-label="Store Information Tabs">
+        <button type="button" class="policy-tab" data-tab="about">About Us</button>
+        <button type="button" class="policy-tab" data-tab="location">Location</button>
+        <button type="button" class="policy-tab" data-tab="return">Return, Refund &amp; Exchange</button>
+      </div>
+
+      <div class="policy-panels hidden" id="policyPanels">
+        <!-- About Us -->
+        <div class="policy-panel" id="panel-about">
+          <h3>About Confused Mobiles</h3>
+          <p>
+            At <strong>Confused Mobiles</strong>, we believe buying a smartphone should be simple, honest, and affordable. Our prices are consistently <strong>lower than the general market</strong>, while our quality standards remain uncompromised.
+          </p>
+          <p>
+            Every single device is <strong>100% inspected</strong> at the time of sourcing from the market. Once selected, we personally <strong>test each phone for 2 to 3 full days</strong>—checking battery health, display touch, cameras, charging, speakers, and network stability—before listing it on our website.
+          </p>
+          <p>
+            Whether it is a used flagship or fresh incoming stock, we strictly deal in <strong>clean, well-maintained pieces</strong> so our customers can buy with complete peace of mind.
+          </p>
+        </div>
+
+        <!-- Location -->
+        <div class="policy-panel" id="panel-location">
+          <h3>Our Store Location</h3>
+          <div class="location-grid">
+            <div class="location-details">
+              <p class="location-address">
+                <strong>📍 Address:</strong> Badami Bagh, Lahore, Pakistan
+              </p>
+              <p>
+                You are always welcome to visit us in person to inspect any smartphone on the spot before purchasing. Contact us on WhatsApp or call ahead to confirm device availability.
+              </p>
+              <div class="location-actions">
+                <a href="https://maps.google.com/?q=Badami+Bagh,+Lahore,+Pakistan" target="_blank" rel="noopener noreferrer" class="btn-primary">
+                  Open in Google Maps
+                </a>
+                <a href="https://wa.me/923447285163" target="_blank" rel="noopener noreferrer" class="btn-whatsapp">
+                  WhatsApp: 03447285163
+                </a>
+              </div>
+            </div>
+            <div class="location-contact-card">
+              <div><span>Phone / WhatsApp</span><strong>03447285163</strong></div>
+              <div><span>Instagram</span><strong>@confusedmobiles</strong></div>
+              <div><span>Email</span><strong>confusedmobiles@gmail.com</strong></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Return, Refund & Exchange Policy -->
+        <div class="policy-panel" id="panel-return">
+          <h3>Return, Refund &amp; Exchange Policy</h3>
+          <p>
+            At <strong>Confused Mobiles</strong>, we keep our policies clear, fair, and aligned with standard smartphone market practices:
+          </p>
+          <ul class="policy-list">
+            <li>
+              <strong>On-the-Spot Hardware Inspection:</strong> Camera, Touch / Glass Panel, Back Glass, and Face ID / Biometric sensors carry no post-purchase warranty or refund. Customers are requested to thoroughly test and verify all hardware and cosmetic details <strong>on the spot</strong> at the time of purchase.
+            </li>
+            <li>
+              <strong>Return &amp; Refund:</strong> Refunds are only considered if the device is returned in <strong>All-OK,Original Condition</strong>. Approved refunds are subject to a <strong>25% to 35% deduction</strong> on the purchase price.
+            </li>
+            <li>
+              <strong>Exchange &amp; Upgrade Policy:</strong> Devices brought in for an exchange or model upgrade are evaluated on the spot based on their current physical condition, included accessories, and prevailing market value, with any price difference settled transparently.
+            </li>
+            <li>
+              <strong>Condition Integrity:</strong> Any device with physical impact, opened seals, liquid damage, or unauthorized repair attempts will not be eligible for return, refund, or exchange.
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Mobile Detail Popup Modal -->
+  <div id="detailModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <button type="button" id="closeModalBtn" class="modal-close" aria-label="Close modal">&times;</button>
+      <div id="modalBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Full-View Image Lightbox -->
+  <div id="lightbox" class="lightbox hidden" role="dialog" aria-modal="true">
+    <button type="button" id="lightboxClose" class="lightbox-close" aria-label="Close full view">&times;</button>
+    <div class="lightbox-counter" id="lightboxCounter">1 / 1</div>
+    <button type="button" id="lightboxPrev" class="lightbox-nav lightbox-prev" aria-label="Previous photo">&#8249;</button>
+    <div class="lightbox-stage" id="lightboxStage">
+      <img id="lightboxImg" class="lightbox-img" src="" alt="Full view" />
+    </div>
+    <button type="button" id="lightboxNext" class="lightbox-nav lightbox-next" aria-label="Next photo">&#8250;</button>
+  </div>
+
+  <!-- Admin Login Popup Modal -->
+  <div id="loginModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="login-modal-card">
+      <button type="button" id="closeLoginModalBtn" class="modal-close" aria-label="Close login">&times;</button>
+      <div class="login-modal-header">
+        <span class="admin-eyebrow">Admin Access</span>
+        <h3>Login to Confused Mobiles</h3>
+      </div>
+      <form id="adminLoginForm" class="login-form">
+        <div class="form-group">
+          <label for="loginUsername">Username</label>
+          <input type="text" id="loginUsername" placeholder="Enter username" autocomplete="username" required />
+        </div>
+        <div class="form-group">
+          <label for="loginPassword">Password</label>
+          <input type="password" id="loginPassword" placeholder="Enter password" autocomplete="current-password" required />
+        </div>
+        <p id="loginErrorMsg" class="login-error hidden">Invalid username or password.</p>
+        <button type="submit" class="btn-submit-mobile">Login</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Contact Us Popup Modal -->
+  <div id="contactModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="login-modal-card contact-modal-card">
+      <button type="button" id="closeContactModalBtn" class="modal-close" aria-label="Close contact">&times;</button>
+      <div class="login-modal-header">
+        <span class="admin-eyebrow">Get In Touch</span>
+        <h3>Contact Confused Mobiles</h3>
+        <p class="contact-sub">Badami Bagh, Lahore, Pakistan</p>
+      </div>
+      <div class="contact-modal-list">
+        <a href="https://wa.me/923447285163" target="_blank" rel="noopener noreferrer" class="contact-modal-item whatsapp">
+          <span>WhatsApp</span>
+          <strong>03447285163</strong>
+        </a>
+        <a href="tel:03447285163" class="contact-modal-item">
+          <span>Call Us</span>
+          <strong>03447285163</strong>
+        </a>
+        <a href="https://instagram.com/confusedmobiles" target="_blank" rel="noopener noreferrer" class="contact-modal-item">
+          <span>Instagram</span>
+          <strong>@confusedmobiles</strong>
+        </a>
+        <a href="mailto:confusedmobiles@gmail.com" class="contact-modal-item">
+          <span>Email</span>
+          <strong>confusedmobiles@gmail.com</strong>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden"></div>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="footer-container">
+      <div class="footer-brand">
+        <div class="footer-brand-row">
+          <img src="logo.jpeg" alt="Confused Mobiles Logo" class="footer-logo" />
+          <div>
+            <h3>Confused <span>Mobiles</span></h3>
+            <p class="footer-quote">"Confused about mobile? Visit Confused Mobiles"</p>
+          </div>
+        </div>
+        <p>Badami Bagh, Lahore, Pakistan • 100% Inspected &amp; 2–3 Days Tested Smartphones.</p>
+        <div class="footer-policy-links">
+          <a href="#storeInfoSection" data-jump-tab="about">About Us</a>
+          <a href="#storeInfoSection" data-jump-tab="location">Location</a>
+          <a href="#storeInfoSection" data-jump-tab="return">Return, Refund &amp; Exchange</a>
+        </div>
+      </div>
+
+      <div class="footer-links">
+        <button type="button" id="openContactBtn" class="btn-contact-us">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
+          </svg>
+          Contact Us
+        </button>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      &copy; <span id="yearSpan"></span> Confused Mobiles. All rights reserved.
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
