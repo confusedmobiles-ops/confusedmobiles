@@ -194,16 +194,7 @@ async function syncLoadMobiles() {
       `;
     }
 
-    // Fallback timer if cloud takes too long or connection is loose / offline
-    const cloudTimeout = setTimeout(() => {
-      if (mobiles.length === 0) {
-        loadMobilesLocal();
-        showToast('Slow connection. Loaded local cached stock.');
-      }
-    }, 5000);
-
     const querySnapshot = await getDocs(collection(window.db, COLLECTION_NAME));
-    clearTimeout(cloudTimeout);
     const cloudItems = [];
     querySnapshot.forEach((docSnap) => {
       cloudItems.push(docSnap.data());
@@ -215,13 +206,19 @@ async function syncLoadMobiles() {
         images: getItemImages(m)
       }));
     } else {
-      mobiles = shuffleArray(DEFAULT_MOBILES);
-      await seedCloudDatabase();
+      mobiles = [];
     }
     refreshAll();
   } catch (err) {
     console.error("Cloud load error:", err);
-    loadMobilesLocal();
+    if (mobileGrid && mobiles.length === 0) {
+      mobileGrid.innerHTML = `
+        <div style="grid-column: 1/-1; text-align:center; padding:50px 20px; color:var(--danger); display:flex; flex-direction:column; align-items:center; gap:8px;">
+          <span style="font-size:0.95rem; font-weight:600;">Connection Failed</span>
+          <span style="font-size:0.82rem; color:var(--text-secondary);">Please check your internet connection and refresh.</span>
+        </div>
+      `;
+    }
   }
 }
 
