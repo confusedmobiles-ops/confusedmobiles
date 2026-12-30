@@ -255,13 +255,36 @@ const COLLECTION_NAME = 'mobiles_inventory';
 
 async function syncLoadMobiles() {
   if (!window.db) {
-    // Fallback if db not yet ready
-    loadMobilesLocal();
+    setTimeout(syncLoadMobiles, 400);
     return;
   }
   try {
     const { collection, getDocs } = await import("https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js");
+    
+    // Show quick loading state on mobile grid if empty
+    if (mobileGrid && mobiles.length === 0) {
+      mobileGrid.innerHTML = `
+        <div style="grid-column: 1/-1; text-align:center; padding:50px 20px; color:var(--text-secondary); display:flex; flex-direction:column; align-items:center; gap:12px;">
+          <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="animation: spinPulse 2s infinite linear; opacity: 0.6;">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="2" y1="12" x2="22" y2="12"></line>
+            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+          </svg>
+          <span style="font-size:0.9rem; font-weight:500; letter-spacing:0.02em;">Looking for connection...</span>
+        </div>
+      `;
+    }
+
+    // Fallback timer if cloud takes too long or connection is loose / offline
+    const cloudTimeout = setTimeout(() => {
+      if (mobiles.length === 0) {
+        loadMobilesLocal();
+        showToast('Slow connection. Loaded local cached stock.');
+      }
+    }, 5000);
+
     const querySnapshot = await getDocs(collection(window.db, COLLECTION_NAME));
+    clearTimeout(cloudTimeout);
     const cloudItems = [];
     querySnapshot.forEach((docSnap) => {
       cloudItems.push(docSnap.data());
@@ -273,7 +296,6 @@ async function syncLoadMobiles() {
         images: getItemImages(m)
       }));
     } else {
-      // If cloud is empty, seed initial DEFAULT_MOBILES into Firestore
       mobiles = shuffleArray(DEFAULT_MOBILES);
       await seedCloudDatabase();
     }
@@ -627,22 +649,38 @@ function renderAdminInventory() {
     });
 
     row.querySelector('.btn-status-toggle').addEventListener('click', async () => {
-      item.available = !item.available;
-      saveMobiles();
-      await syncSaveMobile(item);
-      refreshAll();
-      showToast(`Marked "${item.title}" as ${item.available ? 'Available' : 'Sold Out'}`);
+      const btn = row.querySelector('.btn-status-toggle');
+      btn.disabled = true;
+      btn.style.opacity = '0.6';
+      try {
+        item.available = !item.available;
+        saveMobiles();
+        await syncSaveMobile(item);
+        refreshAll();
+        showToast(`Marked "${item.title}" as ${item.available ? 'Available' : 'Sold Out'}`);
+      } finally {
+        btn.disabled = false;
+        btn.style.opacity = '1';
+      }
     });
 
     row.querySelector('.btn-delete-item').addEventListener('click', async () => {
-      mobiles = mobiles.filter((m) => m.id !== item.id);
-      if (editMobileIdInput.value === item.id) {
-        resetFormToCreateMode();
+      const btn = row.querySelector('.btn-delete-item');
+      btn.disabled = true;
+      btn.style.opacity = '0.6';
+      try {
+        mobiles = mobiles.filter((m) => m.id !== item.id);
+        if (editMobileIdInput.value === item.id) {
+          resetFormToCreateMode();
+        }
+        saveMobiles();
+        await syncDeleteMobile(item.id);
+        refreshAll();
+        showToast(`Deleted "${item.title}"`);
+      } finally {
+        btn.disabled = false;
+        btn.style.opacity = '1';
       }
-      saveMobiles();
-      await syncDeleteMobile(item.id);
-      refreshAll();
-      showToast(`Deleted "${item.title}"`);
     });
 
     adminInventoryList.appendChild(row);
@@ -1046,12 +1084,24 @@ addMobileForm.addEventListener('submit', async (e) => {
     showToast(`Posted "${title}" successfully!`);
   }
 
-  saveMobiles();
-  if (targetItem) {
-    await syncSaveMobile(targetItem);
+  // Disable button and show loading state
+  const originalBtnText = submitMobileBtn.textContent;
+  submitMobileBtn.disabled = true;
+  submitMobileBtn.textContent = 'Publishing to Cloud...';
+  submitMobileBtn.style.opacity = '0.7';
+
+  try {
+    saveMobiles();
+    if (targetItem) {
+      await syncSaveMobile(targetItem);
+    }
+    refreshAll();
+    resetFormToCreateMode();
+  } finally {
+    submitMobileBtn.disabled = false;
+    submitMobileBtn.textContent = originalBtnText;
+    submitMobileBtn.style.opacity = '1';
   }
-  refreshAll();
-  resetFormToCreateMode();
 });
 
 allCategoryBtn.addEventListener('click', () => {
